@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A premium hierarchical tree and cycle detector web application for the Chitkara Full Stack Challenge.">
+  <title>Hierarchical Graph & Cycle Visualizer</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="glass-bg"></div>
+  <div class="container">
+    <header class="app-header">
+      <div class="header-content">
+        <h1 class="main-title">Hierarchical Graph <span class="text-gradient">&amp; Cycle Visualizer</span></h1>
+        <p class="subtitle">Accepts node hierarchies, performs cycle detection, diamond edge resolution, and displays structural insights.</p>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Input Panel -->
+      <section class="panel input-panel" id="input-section">
+        <div class="panel-header">
+          <div class="panel-icon">✍️</div>
+          <h2>Input Dataset</h2>
+        </div>
+        <div class="panel-body">
+          <p class="instructions">
+            Enter a list of parent-child node edges in the format <code>X->Y</code> (e.g. <code>A->B, A->C</code>). 
+            Values should be single uppercase English letters (A-Z) separated by commas.
+          </p>
+          
+          <div class="form-group">
+            <label for="node-input">Node Edges List</label>
+            <textarea id="node-input" placeholder='E.g. A->B, A->C, B->D, X->Y, Y->Z, Z->X, G->H, G->H' rows="5"></textarea>
+          </div>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-secondary" id="load-example-btn">
+              <span>📋</span> Load Example
+            </button>
+            <button type="button" class="btn btn-primary" id="submit-btn">
+              <span class="btn-text">Process Graph</span>
+              <span class="spinner" id="btn-spinner"></span>
+            </button>
+          </div>
+
+          <div class="error-banner" id="error-message" style="display: none;">
+            <span class="error-icon">⚠️</span>
+            <span class="error-text">Failed to connect to backend server.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Output Panel -->
+      <section class="panel output-panel" id="output-section">
+        <div class="panel-header header-tabs">
+          <div class="panel-title-wrapper">
+            <div class="panel-icon">📊</div>
+            <h2>Analysis Results</h2>
+          </div>
+          <div class="tabs-nav">
+            <button class="tab-btn active" id="tab-visual" data-tab="visual-tab">Visual Tree</button>
+            <button class="tab-btn" id="tab-lists" data-tab="lists-tab">Details</button>
+            <button class="tab-btn" id="tab-json" data-tab="json-tab">Raw JSON</button>
+          </div>
+        </div>
+
+        <div class="panel-body tab-content-container">
+          <!-- Placeholder State -->
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon">🕸️</div>
+            <h3>No Data Analyzed Yet</h3>
+            <p>Fill in the node edges list and click "Process Graph" to view structural hierarchies, cycle reports, and tree depths.</p>
+          </div>
+
+          <!-- Tab: Visual Tree -->
+          <div class="tab-pane active" id="visual-tab" style="display: none;">
+            <div class="summary-cards" id="summary-cards">
+              <div class="summary-card">
+                <div class="summary-label">Trees</div>
+                <div class="summary-value" id="stat-trees">0</div>
+              </div>
+              <div class="summary-card">
+                <div class="summary-label">Cycles</div>
+                <div class="summary-value" id="stat-cycles">0</div>
+              </div>
+              <div class="summary-card highlight-card">
+                <div class="summary-label">Largest Root</div>
+                <div class="summary-value" id="stat-largest">None</div>
+              </div>
+            </div>
+            
+            <div class="tree-viewer-wrapper">
+              <h3>Hierarchical Components</h3>
+              <div class="tree-container" id="tree-container">
+                <!-- Programmatically filled trees -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Detailed Lists -->
+          <div class="tab-pane" id="lists-tab" style="display: none;">
+            <div class="grid-two-col">
+              <div class="details-card">
+                <div class="details-header red-header">
+                  <span>❌</span>
+                  <h4>Invalid Entries</h4>
+                </div>
+                <div class="details-body">
+                  <p class="details-desc">Entries that did not match the uppercase <code>X->Y</code> pattern or contained self-loops.</p>
+                  <ul class="badge-list" id="invalid-entries-container">
+                    <!-- Badges -->
+                  </ul>
+                </div>
+              </div>
+
+              <div class="details-card">
+                <div class="details-header orange-header">
+                  <span>🔄</span>
+                  <h4>Duplicate Edges</h4>
+                </div>
+                <div class="details-body">
+                  <p class="details-desc">Edges that were defined more than once in the input. Subsequent occurrences were skipped.</p>
+                  <ul class="badge-list" id="duplicate-edges-container">
+                    <!-- Badges -->
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Raw JSON -->
+          <div class="tab-pane" id="json-tab" style="display: none;">
+            <div class="json-header">
+              <span>JSON Response Payload</span>
+              <button class="btn-copy" id="copy-json-btn">Copy JSON</button>
+            </div>
+            <pre class="json-code"><code id="json-container">{}</code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="developer-info" id="dev-credentials">
+        <!-- Rendered from response dynamically -->
+        <span>User ID: loading...</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
